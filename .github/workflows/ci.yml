@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run unit, stress, tail-sampling, cardinality, and HTTP tests with race detector
+        run: go test -race -v ./...
+
+      - name: Run ring-buffer and tail-sampler benchmarks
+        run: go test -bench=. -benchmem ./internal/buffer ./internal/sampler
+
+      - name: Build static binary
+        run: CGO_ENABLED=0 go build -o bin/collector ./cmd/collector
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: telemetry
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Run live PostgreSQL 16 pgx.CopyFrom & FORCE RLS integration tests
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/telemetry?sslmode=disable
+        run: go test -race -v ./internal/storage/...
