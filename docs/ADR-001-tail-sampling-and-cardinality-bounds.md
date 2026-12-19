@@ -10,7 +10,7 @@ Head-based sampling decides whether to keep a trace before the request finishes,
 1. **Bounded Ring-Buffer Backpressure:** Incoming OTLP spans enter a fixed-capacity generic ring buffer (`RingBuffer[T]`). Under saturation, new spans are shed immediately with `429 Too Many Requests` and tracked via `collector_ring_dropped_total` instead of unbounded heap growth.
 2. **Atomic Tail-Based Trace Sampling:** Spans are buffered by `trace_id` inside `DecisionWait` (capped by `MaxBufferedTraces`). When evaluated, the entire trace is kept atomically if *any* span has `status_code == ERROR` or duration exceeds `LatencyThresholdMs`; healthy fast traces use deterministic FNV-1a basis-point sampling.
 3. **Hard Metric Cardinality Cap:** `cardinality.Guard` enforces `maxSeriesPerName` unique label signatures per metric and collapses overflow labels to `__overflow__`.
-4. **PostgreSQL `pgx.CopyFrom` + `FORCE ROW LEVEL SECURITY`:** Bulk binary streaming minimizes round-trips while tenant RLS policies enforce hard multi-tenant isolation inside PostgreSQL itself.
+4. **PostgreSQL `pgx.Batch` Pipelined Inserts + `FORCE ROW LEVEL SECURITY`:** Pipelined `INSERT` batches minimize network round-trips while remaining 100% compatible with PostgreSQL `FORCE ROW LEVEL SECURITY` `WITH CHECK` policies (avoiding `COPY` restrictions under RLS).
 
 ## Consequences
 - **Pros:** 100% retention of incident-critical error and tail-latency traces, bounded collector RAM under traffic spikes, zero TSDB cardinality bombs, strict multi-tenant data isolation.

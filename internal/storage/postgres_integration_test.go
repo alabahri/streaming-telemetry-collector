@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestPostgresCopyFromAndRLSIsolation(t *testing.T) {
+func TestPostgresBatchInsertAndRLSIsolation(t *testing.T) {
 	dbURL := os.Getenv("TEST_DATABASE_URL")
 	if dbURL == "" {
-		t.Skip("TEST_DATABASE_URL not set; skipping live PostgreSQL 16 CopyFrom & RLS integration test")
+		t.Skip("TEST_DATABASE_URL not set; skipping live PostgreSQL 16 pgx.Batch & RLS integration test")
 	}
 
 	ctx := context.Background()
@@ -65,7 +65,7 @@ func TestPostgresCopyFromAndRLSIsolation(t *testing.T) {
 		{TenantID: "tenant-b", TraceID: "tr-shared", SpanID: "s9", ServiceName: "api", Name: "secret", StatusCode: "OK", StartTimeNs: 1, EndTimeNs: 50},
 	}
 	if err := sink.WriteSpans(ctx, spans); err != nil {
-		t.Fatalf("pgx CopyFrom WriteSpans failed: %v", err)
+		t.Fatalf("pgx Batch WriteSpans failed: %v", err)
 	}
 
 	gotA, err := sink.GetTrace(ctx, "tenant-a", "tr-shared")

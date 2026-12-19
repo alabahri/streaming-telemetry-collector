@@ -55,7 +55,7 @@ jobs:
         with:
           go-version: "1.23"
 
-      - name: Run live PostgreSQL 16 pgx.CopyFrom & FORCE RLS integration tests
+      - name: Run live PostgreSQL 16 pgx.Batch & FORCE RLS integration tests
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/telemetry?sslmode=disable
         run: go test -race -v ./internal/storage/...
